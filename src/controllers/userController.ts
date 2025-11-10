@@ -192,3 +192,21 @@ export const listBadgesUser = async (req: Request, res: Response) => {
   res.status(500).json({ message: "Internal server error." });
  }
 };
+
+export const listTrophiesUser = async (req: Request, res: Response) => {
+ const userId = (req as any).user.userId;
+ if (!userId) {
+  return res.status(400).json({ message: "Unauthorized access." });
+ }
+
+ try {
+  const trophies = await prisma.userTrophy.findMany({
+   where: { userId },
+   include: { trophy: true },
+  });
+  res.status(200).json(trophies);
+ } catch (error) {
+  console.error(error);
+  res.status(500).json({ message: "Internal server error." });
+ }
+};

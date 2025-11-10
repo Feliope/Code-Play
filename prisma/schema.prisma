@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String                @id @default(auto()) @map("_id") @db.ObjectId
+  email           String                @unique
+  username        String                @unique
+  password        String
+  xp              Int                   @default(0)
+  coins           Int                   @default(0)
+  problemProgress UserProblemProgress[]
+  inventory       UserItem[]
+  trophies        UserTrophy[]
+  badges          UserBadge[]
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+}
+
+enum DificultyProblem {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum ClassProblem {
+  INTRODUCTORY
+  CONDITIONAL
+  LOOPS
+  FUNCTIONS
+  ARRAYS
+  OBJECTS
+  RECURSION
+}
+
+model Problem {
+  id          String                @id @default(auto()) @map("_id") @db.ObjectId
+  title       String                @unique
+  description String
+  difficulty  DificultyProblem
+  class       ClassProblem
+  testCases   Json
+  rewardXp    Int
+  rewardCoins Int
+  progress    UserProblemProgress[]
+}
+
+model UserProblemProgress {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String    @db.ObjectId
+  user      User      @relation(fields: [userId], references: [id])
+  problemId String    @db.ObjectId
+  problem   Problem   @relation(fields: [problemId], references: [id])
+  attempts  Int       @default(1)
+  solved    Boolean   @default(false)
+  solvedAt  DateTime?
+
+  @@unique([userId, problemId])
+}
+
+model Item {
+  id    String     @id @default(auto()) @map("_id") @db.ObjectId
+  name  String
+  price Int
+  users UserItem[]
+}
+
+model UserItem {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  itemId      String   @db.ObjectId
+  purchasedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  item Item @relation(fields: [itemId], references: [id])
+
+  @@unique([userId, itemId])
+}
+
+model Trophy {
+  id    String       @id @default(auto()) @map("_id") @db.ObjectId
+  name  String
+  users UserTrophy[]
+}
+
+model UserTrophy {
+  id       String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId   String   @db.ObjectId
+  trophyId String   @db.ObjectId
+  rewardAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  trophy Trophy @relation(fields: [trophyId], references: [id])
+
+  @@unique([userId, trophyId])
+}
+
+model Badge {
+  id    String      @id @default(auto()) @map("_id") @db.ObjectId
+  name  String
+  users UserBadge[]
+}
+
+model UserBadge {
+  id       String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId   String   @db.ObjectId
+  badgeId  String   @db.ObjectId
+  rewardAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  badge Badge @relation(fields: [badgeId], references: [id])
+
+  @@unique([userId, badgeId])
+}

@@ -23,7 +23,7 @@ model User {
   updatedAt       DateTime              @updatedAt
 }
 
-enum DificultyProblem {
+enum DifficultyProblem {
   EASY
   MEDIUM
   HARD
@@ -43,8 +43,9 @@ model Problem {
   id          String                @id @default(auto()) @map("_id") @db.ObjectId
   title       String                @unique
   description String
-  difficulty  DificultyProblem
+  difficulty  DifficultyProblem
   class       ClassProblem
+  exampleTestCase Json
   testCases   Json
   rewardXp    Int
   rewardCoins Int

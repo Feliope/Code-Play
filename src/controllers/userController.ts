@@ -1,9 +1,5 @@
-import bcrypt from "bcrypt";
 import { Request, Response } from "express";
-import jwt from "jsonwebtoken";
-import { Prisma, PrismaClient } from "../generated/prisma";
-
-const prisma = new PrismaClient();
+import * as userService from "../service/userService";
 
 export const registerUser = async (req: Request, res: Response) => {
  const { email, username, password } = req.body;
@@ -15,35 +11,22 @@ export const registerUser = async (req: Request, res: Response) => {
  }
 
  try {
-  const existingUser = await prisma.user.findUnique({ where: { email } });
-
-  if (existingUser) {
-   return res.status(409).json({ message: "Email already exists." });
-  }
-
-  const hashedPassword = await bcrypt.hash(password, 10);
-
-  const newUser = await prisma.user.create({
-   data: {
-    email,
-    username,
-    password: hashedPassword,
-   },
-  });
-
-  const token = jwt.sign(
-   { userId: newUser.id, email: newUser.email },
-   process.env.JWT_SECRET!,
-   { expiresIn: "1d" }
-  );
+  const result = await userService.registerNewUser(email, username, password);
 
   res.status(201).json({
    message: "User registered successfully.",
-   userId: newUser.id,
-   username: newUser.username,
-   token,
+   userId: result.userId,
+   username: result.username,
+   token: result.token,
   });
- } catch (error) {
+ } catch (error: any) {
+  if (
+   error.message === "Email already exists." ||
+   error.message === "Username already exists."
+  ) {
+   return res.status(409).json({ message: error.message });
+  }
+  console.error(error);
   res.status(500).json({ message: "Internal server error." });
  }
 };
@@ -58,100 +41,62 @@ export const loginUser = async (req: Request, res: Response) => {
  }
 
  try {
-  const user = await prisma.user.findUnique({ where: { username } });
-
-  if (!user) {
-   return res.status(401).json({ message: "Invalid username" });
-  }
-
-  const passwordMatch = await bcrypt.compare(password, user.password);
-
-  if (!passwordMatch) {
-   return res.status(401).json({ message: "Invalid password." });
-  }
-
-  const token = jwt.sign(
-   { userId: user.id, username: user.username },
-   process.env.JWT_SECRET!,
-   {
-    expiresIn: "1d",
-   }
-  );
+  const result = await userService.authenticateUser(username, password);
 
   res.status(200).json({
    message: "Login successful.",
    user: {
-    userId: user.id,
-    username: user.username,
-    token,
+    userId: result.userId,
+    username: result.username,
+    token: result.token,
    },
   });
- } catch (error) {
+ } catch (error: any) {
+  if (
+   error.message === "Invalid username" ||
+   error.message === "Invalid password"
+  ) {
+   return res.status(401).json({ message: error.message });
+  }
+  console.log(error);
   res.status(500).json({ message: "Internal server error." });
  }
 };
 
 export const getUserProfile = async (req: Request, res: Response) => {
- const userId = (req as any).user.userId;
-
- if (!userId) {
-  return res.status(400).json({ message: "Unauthorized access." });
- }
+ const userId = req.user!.userId;
 
  try {
-  const user = await prisma.user.findUnique({
-   where: { id: userId },
-   select: {
-    username: true,
-    xp: true,
-    coins: true,
-   },
-  });
+  const user = await userService.getProfile(userId);
 
-  if (!user) {
-   return res.status(404).json({ message: "User not found." });
-  }
   res.status(200).json({ user });
- } catch (error) {
+ } catch (error: any) {
+  if (error.message === "User not found.") {
+   return res.status(404).json({ message: error.message });
+  }
+  console.error(error);
   res.status(500).json({ message: "Internal server error." });
  }
 };
 
 export const updateUserProfile = async (req: Request, res: Response) => {
- const userId = (req as any).user.userId;
+ const userId = req.user!.userId;
  const { username, xp, coins } = req.body;
 
- if (!userId) {
-  return res.status(400).json({ message: "Unauthorized access." });
- }
-
  try {
-  const dataToUpdate: { username?: string; xp?: number; coins?: number } = {};
-
-  if (username) dataToUpdate.username = username;
-  if (xp !== undefined) dataToUpdate.xp = xp;
-  if (coins !== undefined) dataToUpdate.coins = coins;
-
-  const updatedUser = await prisma.user.update({
-   where: { id: userId },
-   data: dataToUpdate,
-   select: {
-    username: true,
-    xp: true,
-    coins: true,
-   },
+  const updatedUser = await userService.updateProfile(userId, {
+   username,
+   xp,
+   coins,
   });
 
   res.status(200).json({
    message: "User profile updated successfully.",
    user: updatedUser,
   });
- } catch (error) {
-  if (
-   error instanceof Prisma.PrismaClientKnownRequestError &&
-   error.code === "P2002"
-  ) {
-   return res.status(409).json({ message: "Username alredy used." });
+ } catch (error: any) {
+  if (error.message === "Username already exists.") {
+   return res.status(409).json({ message: error.message });
   }
   console.error(error);
   res.status(500).json({ message: "Internal server error." });
@@ -159,15 +104,10 @@ export const updateUserProfile = async (req: Request, res: Response) => {
 };
 
 export const listInventory = async (req: Request, res: Response) => {
- const userId = (req as any).user.userId;
- if (!userId) {
-  return res.status(400).json({ message: "Unauthorized access." });
- }
+ const userId = req.user!.userId;
+
  try {
-  const inventory = await prisma.userItem.findMany({
-   where: { userId },
-   include: { item: true },
-  });
+  const inventory = await userService.listInventoryUser(userId);
   res.status(200).json(inventory);
  } catch (error) {
   console.error(error);
@@ -176,16 +116,10 @@ export const listInventory = async (req: Request, res: Response) => {
 };
 
 export const listBadgesUser = async (req: Request, res: Response) => {
- const userId = (req as any).user.userId;
- if (!userId) {
-  return res.status(400).json({ message: "Unauthorized access." });
- }
+ const userId = req.user!.userId;
 
  try {
-  const badges = await prisma.userBadge.findMany({
-   where: { userId },
-   include: { badge: true },
-  });
+  const badges = await userService.listBadgesUser(userId);
   res.status(200).json(badges);
  } catch (error) {
   console.error(error);
@@ -194,16 +128,10 @@ export const listBadgesUser = async (req: Request, res: Response) => {
 };
 
 export const listTrophiesUser = async (req: Request, res: Response) => {
- const userId = (req as any).user.userId;
- if (!userId) {
-  return res.status(400).json({ message: "Unauthorized access." });
- }
+ const userId = req.user!.userId;
 
  try {
-  const trophies = await prisma.userTrophy.findMany({
-   where: { userId },
-   include: { trophy: true },
-  });
+  const trophies = await userService.listTrophiesUser(userId);
   res.status(200).json(trophies);
  } catch (error) {
   console.error(error);

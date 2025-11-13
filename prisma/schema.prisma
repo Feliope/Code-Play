@@ -49,6 +49,7 @@ model Problem {
   testCases       Json
   rewardXp        Int
   rewardCoins     Int
+  badge Badge?
   progress        UserProblemProgress[]
 }
 
@@ -89,6 +90,7 @@ model Trophy {
   name        String
   description String
   users       UserTrophy[]
+  class ClassProblem @unique
 }
 
 model UserTrophy {
@@ -108,6 +110,8 @@ model Badge {
   name        String
   description String
   users       UserBadge[]
+  problemId String @unique @db.ObjectId
+  problem Problem @relation(fields: [problemId], references: [id])
 }
 
 model UserBadge {

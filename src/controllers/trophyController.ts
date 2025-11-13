@@ -4,7 +4,7 @@ import { PrismaClient } from "../generated/prisma";
 const prisma = new PrismaClient();
 
 export const registerTrophy = async (req: Request, res: Response) => {
- const name = req.body.name;
+ const { name, description } = req.body;
 
  if (!name) {
   return res.status(400).json({ message: "Trophy name is required." });
@@ -14,12 +14,13 @@ export const registerTrophy = async (req: Request, res: Response) => {
   const newTrophy = await prisma.trophy.create({
    data: {
     name,
+    description,
    },
   });
-   res.status(201).json({
-     message: "Trophy registered successfully.",
-     trophy: newTrophy
-   });
+  res.status(201).json({
+   message: "Trophy registered successfully.",
+   trophy: newTrophy,
+  });
  } catch (error) {
   console.error(error);
   res.status(500).json({ message: "Internal server error." });

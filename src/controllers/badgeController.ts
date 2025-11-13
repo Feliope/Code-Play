@@ -4,7 +4,7 @@ import { PrismaClient } from "../generated/prisma";
 const prisma = new PrismaClient();
 
 export const registerBadge = async (req: Request, res: Response) => {
- const name = req.body.name;
+ const { name, description } = req.body;
 
  if (!name) {
   return res.status(400).json({ message: "Badge name is required." });
@@ -14,6 +14,7 @@ export const registerBadge = async (req: Request, res: Response) => {
   const newBadge = await prisma.badge.create({
    data: {
     name,
+    description,
    },
   });
   res
@@ -79,20 +80,20 @@ export const assignBadgeToUser = async (req: Request, res: Response) => {
 };
 
 export const listBadges = async (req: Request, res: Response) => {
-  try {
-    const badges = await prisma.badge.findMany({
-      select: {
-        id: true,
-        name: true,
-      },
-      orderBy: {
-        name: "asc",
-      },
-    });
+ try {
+  const badges = await prisma.badge.findMany({
+   select: {
+    id: true,
+    name: true,
+   },
+   orderBy: {
+    name: "asc",
+   },
+  });
 
-    res.status(200).json(badges);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Internal server error." });
-  }
-}
+  res.status(200).json(badges);
+ } catch (error) {
+  console.error(error);
+  res.status(500).json({ message: "Internal server error." });
+ }
+};

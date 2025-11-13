@@ -40,16 +40,16 @@ enum ClassProblem {
 }
 
 model Problem {
-  id          String                @id @default(auto()) @map("_id") @db.ObjectId
-  title       String                @unique
-  description String
-  difficulty  DifficultyProblem
-  class       ClassProblem
+  id              String                @id @default(auto()) @map("_id") @db.ObjectId
+  title           String                @unique
+  description     String
+  difficulty      DifficultyProblem
+  class           ClassProblem
   exampleTestCase Json
-  testCases   Json
-  rewardXp    Int
-  rewardCoins Int
-  progress    UserProblemProgress[]
+  testCases       Json
+  rewardXp        Int
+  rewardCoins     Int
+  progress        UserProblemProgress[]
 }
 
 model UserProblemProgress {
@@ -85,9 +85,10 @@ model UserItem {
 }
 
 model Trophy {
-  id    String       @id @default(auto()) @map("_id") @db.ObjectId
-  name  String
-  users UserTrophy[]
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  description String
+  users       UserTrophy[]
 }
 
 model UserTrophy {
@@ -103,9 +104,10 @@ model UserTrophy {
 }
 
 model Badge {
-  id    String      @id @default(auto()) @map("_id") @db.ObjectId
-  name  String
-  users UserBadge[]
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  description String
+  users       UserBadge[]
 }
 
 model UserBadge {

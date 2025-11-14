@@ -1,8 +1,5 @@
 import { Request, Response } from "express";
-import { PrismaClient } from "../generated/prisma";
 import * as itemService from "../service/itemService";
-
-const prisma = new PrismaClient();
 
 export const registerItem = async (req: Request, res: Response) => {
  const { name, price } = req.body;
@@ -25,7 +22,7 @@ export const registerItem = async (req: Request, res: Response) => {
  }
 };
 
-export const getItems = async (res: Response) => {
+export const getItems = async (req: Request,res: Response) => {
  try {
   const items = await itemService.getAllItemsService();
 

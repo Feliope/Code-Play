@@ -1,11 +1,5 @@
 import { Request, Response } from "express";
-import {
- ClassProblem,
- DifficultyProblem,
- PrismaClient,
-} from "../generated/prisma";
-
-const prisma = new PrismaClient();
+import * as problemService from "../service/problemService";
 
 export const createProblem = async (req: Request, res: Response) => {
  const {
@@ -33,25 +27,23 @@ export const createProblem = async (req: Request, res: Response) => {
  }
 
  try {
-  const newProblem = await prisma.problem.create({
-   data: {
-    title,
-    description,
-    difficulty: difficulty as DifficultyProblem,
-    class: problemClass as ClassProblem,
-    testCases,
-    exampleTestCase,
-    rewardXp,
-    rewardCoins,
-   },
-  });
+  const newProblem = await problemService.createProblemService(
+   title,
+   description,
+   difficulty,
+   problemClass,
+   exampleTestCase,
+   testCases,
+   rewardXp,
+   rewardCoins
+  );
 
   res.status(201).json({
    message: "Problem created successfully.",
    problem: newProblem,
   });
  } catch (error: any) {
-  if (error.code === "P2002") {
+  if (error.message === "Problem with this title already exists.") {
    return res
     .status(409)
     .json({ message: "Problem with this title already exists." });
@@ -69,78 +61,35 @@ export const getProblemById = async (req: Request, res: Response) => {
  }
 
  try {
-  const problem = await prisma.problem.findUnique({
-   where: { id: problemId },
-   select: {
-    title: true,
-    description: true,
-    difficulty: true,
-    class: true,
-    rewardXp: true,
-    rewardCoins: true,
-    exampleTestCase: true,
-   },
-  });
-
-  if (!problem) {
-   return res.status(404).json({ message: "Problem not found." });
-  }
+  const problem = await problemService.getProblemByIdService(problemId);
 
   res.status(200).json({ problem });
- } catch (error) {
+ } catch (error: any) {
+  if (error.message === "Problem not found.") {
+   return res.status(404).json({ message: error.message });
+  }
   console.error(error);
   res.status(500).json({ message: "Internal server error." });
  }
 };
 
 export const getProblemByClass = async (req: Request, res: Response) => {
-  const { className: problemClass } = req.params;
+ const { className: problemClass } = req.params;
 
  if (!problemClass) {
   return res.status(400).json({ message: "Problem class is required." });
  }
 
- const isValidClass = Object.values(ClassProblem).includes(
-  problemClass as ClassProblem
- );
- if (!isValidClass) {
-  return res
-   .status(400)
-   .json({ error: `Class '${problemClass}' is not valid.` });
- }
-
  try {
-  const targetClass = problemClass as ClassProblem;
-
-  const easyProblems = await prisma.problem.findMany({
-    where: {
-      class: targetClass,
-      difficulty: "EASY"
-    },
-  });
-   
-   const mediumProblems = await prisma.problem.findMany({
-    where: {
-      class: targetClass,
-      difficulty: "MEDIUM"
-    },
-   });
-   
-   const hardProblems = await prisma.problem.findMany({
-    where: {
-      class: targetClass,
-      difficulty: "HARD"
-    },
-   });
-   
-   const orderedProblems = [
-    ...easyProblems,
-    ...mediumProblems,
-    ...hardProblems
-   ];
+  const orderedProblems = await problemService.getProblemByClassService(
+   problemClass
+  );
 
   res.status(200).json({ orderedProblems });
- } catch (error) {
+ } catch (error: any) {
+  if (error.message === "Invalid problem class.") {
+   return res.status(400).json({ message: error.message });
+  }
   console.error(error);
   res.status(500).json({ message: "Internal server error." });
  }

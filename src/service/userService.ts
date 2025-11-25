@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { Prisma } from "../generated/prisma";
 import { prisma } from "../lib/prisma";
+import { calculateLevel } from "../utils/levelCalc";
 
 export const registerNewUser = async (
  email: string,
@@ -90,7 +91,10 @@ export const getProfile = async (userId: string) => {
   throw new Error("User not found.");
  }
 
- return user;
+  return {
+    ...user,
+    level: calculateLevel(user.xp)
+  };
 };
 
 interface ProfileUpdateData {

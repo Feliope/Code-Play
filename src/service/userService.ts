@@ -83,6 +83,7 @@ export const getProfile = async (userId: string) => {
   select: {
    username: true,
    xp: true,
+   level: true,
    coins: true,
   },
  });
@@ -91,10 +92,7 @@ export const getProfile = async (userId: string) => {
   throw new Error("User not found.");
  }
 
-  return {
-    ...user,
-    level: calculateLevel(user.xp)
-  };
+ return user;
 };
 
 interface ProfileUpdateData {
@@ -143,26 +141,70 @@ export const updateProfile = async (
  }
 };
 
-export const listInventoryUser = async (userId: string) => {
-  const inventory = await prisma.userItem.findMany({
-    where: { userId },
-    include: { item: true },
+export const addXpAndCoins = async (
+  userId: string,
+  xpAmount: number,
+  coinsAmount: number
+) => {
+  return await prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: { xp: true, level: true, coins: true },
+    });
+
+    if (!user) throw new Error("User not found.");
+
+    const newXp = user.xp + xpAmount;
+    const newLevel = calculateLevel(newXp);
+
+    const currentLevel = user.level;
+    const leveledUp = newLevel > currentLevel;
+
+    const updatedUser = await tx.user.update({
+      where: { id: userId },
+      data: {
+        xp: newXp,
+        level: newLevel,
+        coins: { increment: coinsAmount },
+      },
+      select: {
+        xp: true,
+        level: true,
+        coins: true,
+      }
+    });
+
+    return {
+      currentXp: updatedUser.xp,
+      currentLevel: updatedUser.level,
+      currentCoins: updatedUser.coins,
+      leveledUp,
+      xpGained: xpAmount,
+      coinsGained: coinsAmount
+    };
   });
-  return inventory;
-}
+};
+
+export const listInventoryUser = async (userId: string) => {
+ const inventory = await prisma.userItem.findMany({
+  where: { userId },
+  include: { item: true },
+ });
+ return inventory;
+};
 
 export const listBadgesUser = async (userId: string) => {
-  const badges = await prisma.userBadge.findMany({
-    where: { userId },
-    include: { badge: true },
-  });
-  return badges;
-}
+ const badges = await prisma.userBadge.findMany({
+  where: { userId },
+  include: { badge: true },
+ });
+ return badges;
+};
 
 export const listTrophiesUser = async (userId: string) => {
-  const trophies = await prisma.userTrophy.findMany({
-    where: { userId },
-    include: { trophy: true },
-  });
-  return trophies;
-}
+ const trophies = await prisma.userTrophy.findMany({
+  where: { userId },
+  include: { trophy: true },
+ });
+ return trophies;
+};

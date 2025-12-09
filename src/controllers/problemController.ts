@@ -12,6 +12,7 @@ export const createProblem = async (req: Request, res: Response) => {
   testCases,
   rewardXp,
   rewardCoins,
+  timeLimit,
  } = req.body;
 
  if (
@@ -22,7 +23,8 @@ export const createProblem = async (req: Request, res: Response) => {
   !exampleTestCase ||
   !testCases ||
   !rewardXp ||
-  !rewardCoins
+  !rewardCoins ||
+  !timeLimit
  ) {
   return res.status(400).json({ message: "All fields are required." });
  }
@@ -36,7 +38,8 @@ export const createProblem = async (req: Request, res: Response) => {
    exampleTestCase,
    testCases,
    rewardXp,
-   rewardCoins
+   rewardCoins,
+   timeLimit
   );
 
   res.status(201).json({
@@ -111,10 +114,14 @@ export const submitSolution = async (req: Request, res: Response) => {
   if (!problem || !problem.testCases) {
    return res.status(404).json({ message: "Problem or test cases not found." });
   }
+
+  const timeLimit = problem.timeLimit || 5000;
+
   const executionResult = await executionService.executeCode(
    code,
    language,
-   problem.testCases as any[]
+   problem.testCases as any[],
+   timeLimit
   );
   if (executionResult.status === "success") {
    const rewards = await problemService.processCorrectSolutionService(

@@ -25,7 +25,8 @@ interface ExecutionResult {
 export const executeCode = async (
  code: string,
  language: string,
- testCases: any[]
+ testCases: any[],
+ timeLimit: number
 ): Promise<ExecutionResult> => {
  const tempFileName = `solution_${Date.now()}_${Math.floor(
   Math.random() * 1000
@@ -44,7 +45,11 @@ export const executeCode = async (
    const testCase = testCases[i];
    const caseNumber = i + 1;
 
-   const result = await runDockerContainer(tempFilePath, testCase.input);
+   const result = await runDockerContainer(
+    tempFilePath,
+    testCase.input,
+    timeLimit
+   );
 
    if (result.status === "time_limit" || result.status === "runtime_error") {
     return {
@@ -109,15 +114,15 @@ export const executeCode = async (
    try {
     fs.unlinkSync(tempFilePath);
    } catch (error: any) {
-     console.warn(`[Cleanup] Failed to delete temp file: ${tempFileName}`);
+    console.warn(`[Cleanup] Failed to delete temp file: ${tempFileName}`);
 
-     setTimeout(() => {
-       try {
-        if (fs.existsSync(tempFilePath)) fs.unlinkSync(tempFilePath);
-       } catch (e){
-         console.error("[Cleanup] Error deleting temp file on retry:", e);
-      }
-     }, 1000);
+    setTimeout(() => {
+     try {
+      if (fs.existsSync(tempFilePath)) fs.unlinkSync(tempFilePath);
+     } catch (e) {
+      console.error("[Cleanup] Error deleting temp file on retry:", e);
+     }
+    }, 1000);
    }
   }
  }
@@ -125,7 +130,8 @@ export const executeCode = async (
 
 const runDockerContainer = (
  filePath: string,
- input: string
+ input: string,
+ timeLimit: number
 ): Promise<{
  status: "success" | "time_limit" | "runtime_error";
  output: string;
@@ -164,8 +170,8 @@ const runDockerContainer = (
 
   const timer = setTimeout(() => {
    timedOut = true;
-   child.kill('SIGKILL');
-  }, 10000);
+   child.kill("SIGKILL");
+  }, timeLimit);
 
   if (input) {
    child.stdin.write(input);

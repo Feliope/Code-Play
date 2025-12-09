@@ -50,6 +50,7 @@ model Problem {
   rewardXp        Int
   rewardCoins     Int
   badge           Badge?
+  timeLimit       Int
   progress        UserProblemProgress[]
 }
 

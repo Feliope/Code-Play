@@ -1,7 +1,7 @@
 import { ClassProblem, DifficultyProblem, Prisma } from "../generated/prisma";
+import { prisma } from "../lib/prisma";
 import * as badgeService from "./badgeService";
 import * as trophyService from "./trophyService";
-import { prisma } from "../lib/prisma";
 
 export const createProblemService = async (
  title: string,
@@ -11,7 +11,8 @@ export const createProblemService = async (
  exampleTestCase: string,
  testCases: string[],
  rewardXp: number,
- rewardCoins: number
+ rewardCoins: number,
+ timeLimit: number
 ) => {
  try {
   const newProblem = await prisma.problem.create({
@@ -24,6 +25,7 @@ export const createProblemService = async (
     exampleTestCase,
     rewardXp,
     rewardCoins,
+    timeLimit,
    },
   });
 
@@ -50,6 +52,7 @@ export const getProblemByIdService = async (problemId: string) => {
    rewardXp: true,
    rewardCoins: true,
    exampleTestCase: true,
+   timeLimit: true,
    testCases: true,
   },
  });
@@ -88,52 +91,61 @@ export const getProblemByClassService = async (problemClass: string) => {
  return orderedProblems;
 };
 
-export const processCorrectSolutionService = async (userId: string, problemId: string) => {
-  const problem = await prisma.problem.findUnique({
-    where: { id: problemId },
-    select: {
-      rewardCoins: true,
-      rewardXp: true,
-      class: true,
-    }
-  });
+export const processCorrectSolutionService = async (
+ userId: string,
+ problemId: string
+) => {
+ const problem = await prisma.problem.findUnique({
+  where: { id: problemId },
+  select: {
+   rewardCoins: true,
+   rewardXp: true,
+   class: true,
+  },
+ });
 
-  if (!problem) {
-    throw new Error("Problem not found.");
-  }
+ if (!problem) {
+  throw new Error("Problem not found.");
+ }
 
-  await prisma.userProblemProgress.upsert({
-    where: { userId_problemId: { userId, problemId } },
-    update: {
-      solved: true,
-      solvedAt: new Date(),
-      attempts: { increment: 1 }
-    },
-    create: {
-      userId,
-      problemId,
-      solved: true,
-      solvedAt: new Date(),
-      attempts: 1
-    }
-  });
+ await prisma.userProblemProgress.upsert({
+  where: { userId_problemId: { userId, problemId } },
+  update: {
+   solved: true,
+   solvedAt: new Date(),
+   attempts: { increment: 1 },
+  },
+  create: {
+   userId,
+   problemId,
+   solved: true,
+   solvedAt: new Date(),
+   attempts: 1,
+  },
+ });
 
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      xp: { increment: problem.rewardXp },
-      coins: { increment: problem.rewardCoins }
-    }
-  });
+ await prisma.user.update({
+  where: { id: userId },
+  data: {
+   xp: { increment: problem.rewardXp },
+   coins: { increment: problem.rewardCoins },
+  },
+ });
 
-  const newBadge = await badgeService.awardBadgeForProblemService(userId, problemId);
+ const newBadge = await badgeService.awardBadgeForProblemService(
+  userId,
+  problemId
+ );
 
-  const newTrophy = await trophyService.checkAndAwardTrophyService(userId, problem.class);
+ const newTrophy = await trophyService.checkAndAwardTrophyService(
+  userId,
+  problem.class
+ );
 
-  return {
-    rewardXp: problem.rewardXp,
-    rewardCoins: problem.rewardCoins,
-    newBadge: newBadge,
-    newTrophy: newTrophy,
-  }
-}
+ return {
+  rewardXp: problem.rewardXp,
+  rewardCoins: problem.rewardCoins,
+  newBadge: newBadge,
+  newTrophy: newTrophy,
+ };
+};

@@ -2,6 +2,7 @@ import { ClassProblem, DifficultyProblem, Prisma } from "../generated/prisma";
 import { prisma } from "../lib/prisma";
 import * as badgeService from "./badgeService";
 import * as trophyService from "./trophyService";
+import * as userService from "./userService";
 
 export const createProblemService = async (
  title: string,
@@ -124,13 +125,11 @@ export const processCorrectSolutionService = async (
   },
  });
 
- await prisma.user.update({
-  where: { id: userId },
-  data: {
-   xp: { increment: problem.rewardXp },
-   coins: { increment: problem.rewardCoins },
-  },
- });
+ const userProgresss = await userService.addXpAndCoins(
+  userId,
+  problem.rewardXp,
+  problem.rewardCoins
+ );
 
  const newBadge = await badgeService.awardBadgeForProblemService(
   userId,
@@ -143,8 +142,7 @@ export const processCorrectSolutionService = async (
  );
 
  return {
-  rewardXp: problem.rewardXp,
-  rewardCoins: problem.rewardCoins,
+  userProgresss,
   newBadge: newBadge,
   newTrophy: newTrophy,
  };

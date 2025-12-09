@@ -1,5 +1,6 @@
 import { ClassProblem, Prisma } from "../generated/prisma";
 import { prisma } from "../lib/prisma";
+import * as userService from "./userService";
 
 export const registerTrophyService = async (
  name: string,
@@ -99,13 +100,7 @@ export const checkAndAwardTrophyService = async(
       include: { trophy: true }
     });
 
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        xp: { increment: trophy.rewardXp },
-        coins: { increment: trophy.rewardCoins }
-      },
-    });
+    await userService.addXpAndCoins(userId, trophy.rewardXp, trophy.rewardCoins);
 
     return newUserTrophy;
   }

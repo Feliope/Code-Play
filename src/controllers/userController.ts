@@ -81,12 +81,11 @@ export const getUserProfile = async (req: Request, res: Response) => {
 
 export const updateUserProfile = async (req: Request, res: Response) => {
  const userId = req.user!.userId;
- const { username, xp, coins } = req.body;
+ const { username, coins } = req.body;
 
  try {
   const updatedUser = await userService.updateProfile(userId, {
    username,
-   xp,
    coins,
   });
 

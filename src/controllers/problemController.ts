@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import * as executionService from "../service/executionService";
 import * as problemService from "../service/problemService";
 
 export const createProblem = async (req: Request, res: Response) => {
@@ -90,6 +91,59 @@ export const getProblemByClass = async (req: Request, res: Response) => {
   if (error.message === "Invalid problem class.") {
    return res.status(400).json({ message: error.message });
   }
+  console.error(error);
+  res.status(500).json({ message: "Internal server error." });
+ }
+};
+
+export const submitSolution = async (req: Request, res: Response) => {
+ const problemId = req.params.id!;
+ const { code, language } = req.body;
+ const userId = req.user!.userId;
+
+ if (!code || !language) {
+  return res.status(400).json({ message: "Code and language are required." });
+ }
+
+ try {
+  const problem = await problemService.getProblemByIdService(problemId);
+
+  if (!problem || !problem.testCases) {
+   return res.status(404).json({ message: "Problem or test cases not found." });
+  }
+  const executionResult = await executionService.executeCode(
+   code,
+   language,
+   problem.testCases as any[]
+  );
+  if (executionResult.status === "success") {
+   const rewards = await problemService.processCorrectSolutionService(
+    userId,
+    problemId
+   );
+
+   return res.status(200).json({
+    status: "success",
+    message: executionResult.message,
+    stats: executionResult.statistics,
+    rewards: rewards,
+    results: executionResult.results,
+   });
+  } else if (executionResult.status === "wrong_answer") {
+   return res.status(200).json({
+    status: "wrong_answer",
+    message: executionResult.message,
+    states: executionResult.statistics,
+    results: executionResult.results,
+   });
+  } else {
+   return res.status(200).json({
+    status: executionResult.status,
+    message: executionResult.message,
+    results: executionResult.results,
+   });
+  }
+ } catch (error: any) {
   console.error(error);
   res.status(500).json({ message: "Internal server error." });
  }

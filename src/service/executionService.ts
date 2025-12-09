@@ -108,8 +108,16 @@ export const executeCode = async (
   if (fs.existsSync(tempFilePath)) {
    try {
     fs.unlinkSync(tempFilePath);
-   } catch (error) {
-    console.error("Error deleting temp file:", error);
+   } catch (error: any) {
+     console.warn(`[Cleanup] Failed to delete temp file: ${tempFileName}`);
+
+     setTimeout(() => {
+       try {
+        if (fs.existsSync(tempFilePath)) fs.unlinkSync(tempFilePath);
+       } catch (e){
+         console.error("[Cleanup] Error deleting temp file on retry:", e);
+      }
+     }, 1000);
    }
   }
  }

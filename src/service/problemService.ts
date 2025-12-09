@@ -1,5 +1,6 @@
 import { ClassProblem, DifficultyProblem, Prisma } from "../generated/prisma";
 import * as badgeService from "./badgeService";
+import * as trophyService from "./trophyService";
 import { prisma } from "../lib/prisma";
 
 export const createProblemService = async (
@@ -127,9 +128,12 @@ export const processCorrectSolutionService = async (userId: string, problemId: s
 
   const newBadge = await badgeService.awardBadgeForProblemService(userId, problemId);
 
+  const newTrophy = await trophyService.checkAndAwardTrophyService(userId, problem.class);
+
   return {
     rewardXp: problem.rewardXp,
     rewardCoins: problem.rewardCoins,
     newBadge: newBadge,
+    newTrophy: newTrophy,
   }
 }

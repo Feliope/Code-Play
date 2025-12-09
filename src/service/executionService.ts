@@ -8,6 +8,8 @@ if (!fs.existsSync(TEMP_DIR)) {
  fs.mkdirSync(TEMP_DIR);
 }
 
+const DOCKER_BOOT_OFFSET = 8000;
+
 interface ExecutionResult {
  status: "success" | "wrong_answer" | "time_limit" | "runtime_error";
  message: string;
@@ -149,8 +151,8 @@ const runDockerContainer = (
    "--read-only",
    "--network",
    "none",
-   "--memory=128m",
-   "--cpus=0.5",
+   "--memory=256m",
+   //"--cpus=0.5",
    "-i",
    "-v",
    `${dirPath}:/app:ro`,
@@ -161,20 +163,22 @@ const runDockerContainer = (
    "-u",
    fileName,
   ];
-
   const child = spawn("docker", args);
 
   let stdoutData = "";
   let stderrData = "";
   let timedOut = false;
 
+  const realTimeLimit = timeLimit + DOCKER_BOOT_OFFSET;
+
   const timer = setTimeout(() => {
    timedOut = true;
    child.kill("SIGKILL");
-  }, timeLimit);
+  }, realTimeLimit);
 
   if (input) {
-   child.stdin.write(input);
+   const inputWithNewline = input.endsWith("\n") ? input : input + "\n";
+   child.stdin.write(inputWithNewline);
   }
   child.stdin.end();
 

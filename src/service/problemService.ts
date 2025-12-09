@@ -1,4 +1,5 @@
 import { ClassProblem, DifficultyProblem, Prisma } from "../generated/prisma";
+import * as badgeService from "./badgeService";
 import { prisma } from "../lib/prisma";
 
 export const createProblemService = async (
@@ -48,6 +49,7 @@ export const getProblemByIdService = async (problemId: string) => {
    rewardXp: true,
    rewardCoins: true,
    exampleTestCase: true,
+   testCases: true,
   },
  });
 
@@ -84,3 +86,50 @@ export const getProblemByClassService = async (problemClass: string) => {
 
  return orderedProblems;
 };
+
+export const processCorrectSolutionService = async (userId: string, problemId: string) => {
+  const problem = await prisma.problem.findUnique({
+    where: { id: problemId },
+    select: {
+      rewardCoins: true,
+      rewardXp: true,
+      class: true,
+    }
+  });
+
+  if (!problem) {
+    throw new Error("Problem not found.");
+  }
+
+  await prisma.userProblemProgress.upsert({
+    where: { userId_problemId: { userId, problemId } },
+    update: {
+      solved: true,
+      solvedAt: new Date(),
+      attempts: { increment: 1 }
+    },
+    create: {
+      userId,
+      problemId,
+      solved: true,
+      solvedAt: new Date(),
+      attempts: 1
+    }
+  });
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      xp: { increment: problem.rewardXp },
+      coins: { increment: problem.rewardCoins }
+    }
+  });
+
+  const newBadge = await badgeService.awardBadgeForProblemService(userId, problemId);
+
+  return {
+    rewardXp: problem.rewardXp,
+    rewardCoins: problem.rewardCoins,
+    newBadge: newBadge,
+  }
+}

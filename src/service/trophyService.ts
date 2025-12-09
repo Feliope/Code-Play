@@ -54,3 +54,61 @@ export const getAllTrophiesService = async () => {
 
  return trophies;
 };
+
+export const checkAndAwardTrophyService = async(
+  userId: string,
+  classTrophy: ClassProblem
+) => {
+  const trophy = await prisma.trophy.findUnique({
+    where: { class: classTrophy },
+  });
+
+  if (!trophy) return null;
+
+  const alreadyHasTrophy = await prisma.userTrophy.findUnique({
+    where: {
+      userId_trophyId: {
+        userId,
+        trophyId: trophy.id
+      }
+    }
+  });
+
+  if (alreadyHasTrophy) return null;
+  
+  const totalProblemsSolved = await prisma.problem.count({
+    where: { class: classTrophy }
+  });
+
+  const solvedProblems = await prisma.userProblemProgress.count({
+    where: {
+      userId: userId,
+      solved: true,
+      problem: {
+        class: classTrophy
+      },
+    },
+  });
+
+  if (solvedProblems === totalProblemsSolved && totalProblemsSolved > 0) {
+    const newUserTrophy = await prisma.userTrophy.create({
+      data: {
+        userId,
+        trophyId: trophy.id
+      },
+      include: { trophy: true }
+    });
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        xp: { increment: trophy.rewardXp },
+        coins: { increment: trophy.rewardCoins }
+      },
+    });
+
+    return newUserTrophy;
+  }
+
+  return null;
+}

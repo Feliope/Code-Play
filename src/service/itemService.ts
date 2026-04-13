@@ -1,10 +1,12 @@
 import { prisma } from "../lib/prisma";
 
-export const registerItemService = async (name: string, price: number) => {
+export const registerItemService = async (name: string, price: number, slug: string, category: string) => {
   const newItem = await prisma.item.create({
     data: {
       name,
       price,
+      slug,
+      category,
     },
   });
 
@@ -16,7 +18,9 @@ export const getAllItemsService = async () => {
     select: {
       id: true,
       name: true,
-      price:true,
+      price: true,
+      slug: true,
+      category: true,
     },
     orderBy: {
       name:"asc",

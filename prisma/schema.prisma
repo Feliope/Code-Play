@@ -69,10 +69,12 @@ model UserProblemProgress {
 }
 
 model Item {
-  id    String     @id @default(auto()) @map("_id") @db.ObjectId
-  name  String
-  price Int
-  users UserItem[]
+  id       String     @id @default(auto()) @map("_id") @db.ObjectId
+  name     String
+  price    Int
+  slug     String     @unique
+  category String
+  users    UserItem[]
 }
 
 model UserItem {
@@ -80,6 +82,7 @@ model UserItem {
   userId      String   @db.ObjectId
   itemId      String   @db.ObjectId
   purchasedAt DateTime @default(now())
+  equipped    Boolean  @default(false)
 
   user User @relation(fields: [userId], references: [id])
   item Item @relation(fields: [itemId], references: [id])

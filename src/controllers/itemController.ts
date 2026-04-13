@@ -2,14 +2,14 @@ import { Request, Response } from "express";
 import * as itemService from "../service/itemService";
 
 export const registerItem = async (req: Request, res: Response) => {
- const { name, price } = req.body;
+ const { name, price, slug, category } = req.body;
 
- if (!name || !price) {
+ if (!name || !price || !slug || !category) {
   return res.status(400).json({ message: "Name and price are required." });
  }
 
  try {
-  const newItem = await itemService.registerItemService(name, price);
+  const newItem = await itemService.registerItemService(name, price, slug, category);
 
   res.status(201).json({
    message: "Item registered successfully.",

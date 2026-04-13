@@ -193,6 +193,46 @@ export const listInventoryUser = async (userId: string) => {
  return inventory;
 };
 
+export const equipItem = async (userId: string, itemId: string, equipped: boolean) => {
+  const userItem = await prisma.userItem.findUnique({
+    where: { userId_itemId: { userId, itemId } },
+    include: { item: true },
+  });
+
+  if (!userItem) {
+    throw new Error("Item not found in user's inventory.");
+  }
+
+  if (equipped) {
+    const itemsToUnequip = await prisma.userItem.findMany({
+      where: {
+        userId,
+        equipped: true,
+        item: { category: userItem.item.category },
+      }
+    });
+
+    if (itemsToUnequip.length > 0) {
+      await prisma.userItem.updateMany({
+        where: {
+          userId,
+          equipped: true,
+          item: { category: userItem.item.category },
+        },
+        data: { equipped: false },
+      })
+    }
+
+    const updateUserItem = await prisma.userItem.update({
+      where: { userId_itemId: { userId, itemId } },
+      data: { equipped: true },
+      include: { item: true },
+    });
+
+    return updateUserItem;
+  }
+}
+
 export const listBadgesUser = async (userId: string) => {
  const badges = await prisma.userBadge.findMany({
   where: { userId },

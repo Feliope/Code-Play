@@ -114,6 +114,39 @@ export const listInventory = async (req: Request, res: Response) => {
  }
 };
 
+export const equipItem = async (req: Request, res: Response) => {
+  const userId = req.user!.userId;
+  const { itemId, equipped } = req.body;
+
+  if (!itemId) {
+    return res.status(400).json({ message: "Item ID is required." });
+  }
+
+  if (typeof equipped !== "boolean") {
+    return res.status(400).json({ message: "equipped must be a boolean." });
+  }
+
+  try {
+    const result = await userService.equipItem(userId, itemId, equipped);
+
+    if (!result) {
+      return res.status(404).json({ message: "Item not found in inventory." });
+    }
+
+    res.status(200).json({
+      message: equipped ? "Item equipped." : "Item unequipped.",
+      item: result.item,
+      equipped: result.equipped,
+    });
+  } catch (error: any) {
+    if (error.message === "Item not found in inventory.") {
+      return res.status(404).json({ message: error.message });
+    }
+    console.log(error);
+    res.status(500).json({ message: "Internal server error." });
+  }
+};
+
 export const listBadgesUser = async (req: Request, res: Response) => {
  const userId = req.user!.userId;
 
